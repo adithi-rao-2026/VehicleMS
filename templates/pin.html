@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}
+  {{ "Set Your PIN" if mode == "set" else "Enter PIN" }}
+{% endblock %}
+
+{% block content %}
+<div class="home-wrapper">
+  <div class="home-card">
+
+    <h1>{{ "Welcome, " + name + "!" if mode == "set" else "Welcome back, " + name + "!" }}</h1>
+
+    <p class="subtitle">
+      {{ "Create a PIN to secure your account." if mode == "set" 
+         else "Enter your PIN to continue." }}
+    </p>
+
+    {% if error %}
+    <div style="background:#f8d7da; color:#721c24; padding:0.75rem 1rem;
+                border-radius:8px; margin-bottom:1rem; font-size:0.9rem;">
+      ⚠ {{ error }}
+    </div>
+    {% endif %}
+
+    <form action="{{ '/pin/set' if mode == 'set' else '/pin/enter' }}" method="POST">
+
+      <input
+        type="password"
+        name="pin"
+        placeholder="Enter PIN (min 4 digits)"
+        maxlength="10"
+        inputmode="numeric"
+        required
+        autofocus
+      />
+
+      {% if mode == "set" %}
+      <input
+        type="password"
+        name="pin_confirm"
+        placeholder="Confirm PIN"
+        maxlength="10"
+        inputmode="numeric"
+        required
+        style="margin-top:0.75rem;"
+      />
+      {% endif %}
+
+      <button type="submit" class="btn btn-primary" style="margin-top:1rem;">
+        {{ "Set PIN & Continue" if mode == "set" else "Unlock →" }}
+      </button>
+
+    </form>
+
+    <a href="/" style="display:block; margin-top:1rem; color:var(--muted);
+                       font-size:0.85rem; text-decoration:none;">
+      ← Not you? Go back
+    </a>
+
+  </div>
+</div>
+{% endblock %}

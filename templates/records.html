@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block title %}Records{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div class="page-header">
+    <h2>Records</h2>
+  </div>
+
+  {% if not vehicles %}
+  <div class="card" style="text-align:center; margin-top:2rem;">
+    <div class="card-body" style="padding:3rem;">
+      <p style="color:var(--muted);">Add vehicles first to see records.</p>
+    </div>
+  </div>
+  {% endif %}
+
+  {% for v in vehicles %}
+  <div class="card" style="margin-bottom:2rem;">
+
+    <!-- Vehicle Header -->
+    <div class="card-header-bar">
+      <div class="vehicle-number">{{ v.vehicle_number }}</div>
+      <span style="color:#ccc; font-size:0.85rem;">{{ v.registration_number or "" }}</span>
+    </div>
+
+    <div class="card-body">
+
+      <!-- ── DOCUMENT EXPIRY SUMMARY ── -->
+      <h3 class="section-title">📋 Document Expiry Summary</h3>
+      {% if v.expiry_summary %}
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Due Date</th>
+              <th>Days Left</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in v.expiry_summary %}
+            <tr class="expiry-row-{{ item.status }}">
+              <td>{{ item.label }}</td>
+              <td>{{ item.due_date }}</td>
+              <td>
+                {% if item.days < 0 %}
+                  <span style="color:var(--danger);">{{ item.days|abs }} days overdue</span>
+                {% else %}
+                  {{ item.days }} days
+                {% endif %}
+              </td>
+              <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p style="color:var(--muted); font-size:0.9rem;">No expiry dates entered yet.</p>
+      {% endif %}
+
+      <!-- ── DOCUMENTS ── -->
+      <h3 class="section-title" style="margin-top:1.5rem;">📁 Documents</h3>
+
+      <form action="/records/document/{{ v.id }}" method="POST"
+            enctype="multipart/form-data"
+            style="display:flex; gap:0.6rem; flex-wrap:wrap;
+                   padding:1rem; background:var(--bg); border-radius:8px;
+                   margin-bottom:1rem;">
+        <div class="form-group" style="flex:1; min-width:150px;">
+          <label>Tag</label>
+          <select name="tag"
+            style="padding:0.5rem; border:1px solid var(--border);
+                   border-radius:8px; background:white; font-size:0.9rem;">
+            <option>Insurance</option>
+            <option>RC</option>
+            <option>FC</option>
+            <option>Emission</option>
+            <option>Licence</option>
+            <option>Service</option>
+            <option>Tax</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:2; min-width:200px;">
+          <label>File (PDF, JPG, PNG, DOC, XLS)</label>
+          <input type="file" name="file" required
+            style="padding:0.4rem; border:1px solid var(--border);
+                   border-radius:8px; background:white; font-size:0.85rem;" />
+        </div>
+        <div class="form-group" style="justify-content:flex-end;">
+          <label>&nbsp;</label>
+          <button type="submit" class="btn btn-primary">Upload</button>
+        </div>
+      </form>
+
+      {% if v.documents %}
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Tag</th>
+              <th>File Name</th>
+              <th>Uploaded</th>
+              <th>Download</th>
+              <th>Delete</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in v.documents %}
+            <tr>
+              <td><span class="badge badge-unknown">{{ doc.tag }}</span></td>
+              <td>{{ doc.original_name }}</td>
+              <td style="font-size:0.8rem; color:var(--muted);">
+                {{ doc.uploaded_at.strftime("%d %b %Y, %H:%M") if doc.uploaded_at else "—" }}
+              </td>
+              <td>
+                <a href="/records/document/download/{{ doc.id }}"
+                   class="btn btn-dark btn-sm">⬇ Download</a>
+              </td>
+              <td>
+                <form action="/records/document/delete/{{ doc.id }}" method="POST"
+                      onsubmit="return confirm('Delete this document?')">
+                  <button type="submit" class="btn btn-danger btn-sm">✕</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p style="color:var(--muted); font-size:0.9rem;">No documents uploaded yet.</p>
+      {% endif %}
+
+      <!-- ── FUEL LOG ── -->
+      <h3 class="section-title" style="margin-top:1.5rem;">⛽ Fuel Log</h3>
+
+      <form action="/records/fuel/{{ v.id }}" method="POST"
+            style="display:flex; gap:0.6rem; flex-wrap:wrap;
+                   padding:1rem; background:var(--bg); border-radius:8px;
+                   margin-bottom:1rem;">
+        <div class="form-group" style="flex:1; min-width:140px;">
+          <label>Date</label>
+          <input type="date" name="fuel_date" />
+        </div>
+        <div class="form-group" style="flex:1; min-width:100px;">
+          <label>Litres</label>
+          <input type="number" step="0.01" name="litres" placeholder="e.g. 40.5" />
+        </div>
+        <div class="form-group" style="flex:1; min-width:120px;">
+          <label>Cost (₹)</label>
+          <input type="number" step="0.01" name="cost" placeholder="e.g. 3200" />
+        </div>
+        <div class="form-group" style="justify-content:flex-end;">
+          <label>&nbsp;</label>
+          <button type="submit" class="btn btn-primary">+ Log</button>
+        </div>
+      </form>
+
+      {% if v.fuel_logs %}
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Date</th>
+              <th>Litres</th>
+              <th>Cost (₹)</th>
+              <th>Logged At</th>
+              <th>Delete</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in v.fuel_logs %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>{{ log.fuel_date or "—" }}</td>
+              <td>{{ log.litres or "—" }}</td>
+              <td>{% if log.cost %}₹{{ "%.0f"|format(log.cost) }}{% else %}—{% endif %}</td>
+              <td style="font-size:0.8rem; color:var(--muted);">
+                {{ log.logged_at.strftime("%d %b %Y, %H:%M") if log.logged_at else "—" }}
+              </td>
+              <td>
+                <form action="/records/fuel/delete/{{ log.id }}" method="POST"
+                      onsubmit="return confirm('Delete this fuel entry?')">
+                  <button type="submit" class="btn btn-danger btn-sm">✕</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p style="color:var(--muted); font-size:0.9rem;">No fuel entries yet.</p>
+      {% endif %}
+
+      <!-- ── DRIVER LOG ── -->
+      <h3 class="section-title" style="margin-top:1.5rem;">🚗 Driver Log</h3>
+
+      <form action="/records/driver/{{ v.id }}" method="POST"
+            style="display:flex; gap:0.6rem; flex-wrap:wrap;
+                   padding:1rem; background:var(--bg); border-radius:8px;
+                   margin-bottom:1rem;">
+        <div class="form-group" style="flex:1; min-width:140px;">
+          <label>Driver Name *</label>
+          <input type="text" name="driver_name" required placeholder="Name" />
+        </div>
+        <div class="form-group" style="flex:1; min-width:140px;">
+          <label>Date Driven</label>
+          <input type="date" name="driven_date" />
+        </div>
+        <div class="form-group" style="flex:2; min-width:180px;">
+          <label>Note</label>
+          <input type="text" name="note" placeholder="e.g. highway trip" />
+        </div>
+        <div class="form-group" style="justify-content:flex-end;">
+          <label>&nbsp;</label>
+          <button type="submit" class="btn btn-primary">+ Log</button>
+        </div>
+      </form>
+
+      {% if v.driver_logs %}
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Driver</th>
+              <th>Date Driven</th>
+              <th>Note</th>
+              <th>Logged At</th>
+              <th>Delete</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in v.driver_logs %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><strong>{{ log.driver_name }}</strong></td>
+              <td>{{ log.driven_date or "—" }}</td>
+              <td>{{ log.note or "—" }}</td>
+              <td style="font-size:0.8rem; color:var(--muted);">
+                {{ log.logged_at.strftime("%d %b %Y, %H:%M") if log.logged_at else "—" }}
+              </td>
+              <td>
+                <form action="/records/driver/delete/{{ log.id }}" method="POST"
+                      onsubmit="return confirm('Delete this entry?')">
+                  <button type="submit" class="btn btn-danger btn-sm">✕</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p style="color:var(--muted); font-size:0.9rem;">No driver entries yet.</p>
+      {% endif %}
+
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+{% endblock %}

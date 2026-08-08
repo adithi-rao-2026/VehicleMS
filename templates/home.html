@@ -1,0 +1,26 @@
+<!-- templates/home.html -->
+{% extends "base.html" %}
+
+{% block title %}Vehicle Management System{% endblock %}
+
+{% block content %}
+<div class="home-wrapper">
+  <div class="home-card">
+
+    <h1>🚗 Vehicle Management System</h1>
+    <p class="subtitle">Enter your name to access your dashboard</p>
+
+    <form action="/identify" method="POST">
+      <input 
+        type="text" 
+        name="name" 
+        placeholder="Your name..." 
+        required 
+        autofocus
+      />
+      <button type="submit" class="btn btn-primary">Continue →</button>
+    </form>
+
+  </div>
+</div>
+{% endblock %}
